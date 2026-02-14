@@ -1,104 +1,34 @@
-import os
-import sys
-from pathlib import Path
-import django
-from django.conf import settings
-from django.core.wsgi import get_wsgi_application
-from django.urls import path, include
+from flask import Flask, request, jsonify, send_from_directory
+from flask_cors import CORS
 from dotenv import load_dotenv
-
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
-
-# Django Settings
-BASE_DIR = Path(__file__).resolve().parent
-
-INSTALLED_APPS = [
-    'django.contrib.contenttypes',
-    'django.contrib.auth',
-    'rest_framework',
-    'corsheaders',
-]
-
-MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-]
-
-ROOT_URLCONF = '__main__'
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'djongo',
-        'NAME': os.environ['DB_NAME'],
-        'CLIENT': {
-            'host': os.environ['MONGO_URL'],
-        }
-    }
-}
-
-ALLOWED_HOSTS = ['*']
-CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
-
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-dev-key-change-in-production')
-DEBUG = True
-
-MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-
-USE_TZ = True
-
-REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': [],
-    'DEFAULT_PERMISSION_CLASSES': [],
-}
-
-settings.configure(
-    DEBUG=DEBUG,
-    SECRET_KEY=SECRET_KEY,
-    ROOT_URLCONF=ROOT_URLCONF,
-    ALLOWED_HOSTS=ALLOWED_HOSTS,
-    INSTALLED_APPS=INSTALLED_APPS,
-    MIDDLEWARE=MIDDLEWARE,
-    DATABASES=DATABASES,
-    CORS_ALLOW_ALL_ORIGINS=CORS_ALLOW_ALL_ORIGINS,
-    CORS_ALLOW_CREDENTIALS=CORS_ALLOW_CREDENTIALS,
-    MEDIA_URL=MEDIA_URL,
-    MEDIA_ROOT=MEDIA_ROOT,
-    USE_TZ=USE_TZ,
-    REST_FRAMEWORK=REST_FRAMEWORK,
-    BASE_DIR=BASE_DIR,
-)
-
-django.setup()
-
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework import status
-import json
+from pathlib import Path
+import os
 import jwt
 from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
-from django.core.files.storage import default_storage
-from django.core.files.base import ContentFile
 import numpy as np
 from pymongo import MongoClient
+from werkzeug.utils import secure_filename
 
-# MongoDB Connection
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / '.env')
+
+app = Flask(__name__)
+CORS(app, resources={r"/api/*": {"origins": "*"}})
+
 mongo_client = MongoClient(os.environ['MONGO_URL'])
 db = mongo_client[os.environ['DB_NAME']]
 
 JWT_SECRET = os.environ.get('JWT_SECRET', 'your-secret-key-change-this')
 JWT_ALGORITHM = 'HS256'
-JWT_EXP_DELTA_SECONDS = 3600 * 24 * 7  # 7 days
+JWT_EXP_DELTA_SECONDS = 3600 * 24 * 7
 
-# Helper Functions
+UPLOAD_FOLDER = ROOT_DIR / 'media' / 'uploads'
+UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -130,12 +60,7 @@ def get_user_from_token(request):
     user = db.users.find_one({'email': payload['email']}, {'_id': 0})
     return user
 
-# Mock CNN Model for Tomato Classification
 def predict_tomato_quality(image_path):
-    """
-    Mock CNN prediction. Replace this with actual trained model.
-    Returns: (prediction, confidence)
-    """
     np.random.seed(int(datetime.now(timezone.utc).timestamp() * 1000) % 2**32)
     predictions = ['Ripe', 'Unripe', 'Damaged']
     confidences = [0.92, 0.87, 0.78, 0.95, 0.89, 0.91]
@@ -145,21 +70,19 @@ def predict_tomato_quality(image_path):
     
     return prediction, confidence
 
-# API Views
-@csrf_exempt
-@api_view(['POST'])
-def signup(request):
+@app.route('/api/auth/signup', methods=['POST'])
+def signup():
     try:
-        data = json.loads(request.body)
+        data = request.get_json()
         name = data.get('name', '').strip()
         email = data.get('email', '').strip().lower()
         password = data.get('password', '')
         
         if not all([name, email, password]):
-            return JsonResponse({'error': 'All fields are required'}, status=400)
+            return jsonify({'error': 'All fields are required'}), 400
         
         if db.users.find_one({'email': email}):
-            return JsonResponse({'error': 'Email already registered'}, status=400)
+            return jsonify({'error': 'Email already registered'}), 400
         
         user_id = secrets.token_urlsafe(16)
         user = {
@@ -174,56 +97,54 @@ def signup(request):
         
         token = generate_token(user_id, email)
         
-        return JsonResponse({
+        return jsonify({
             'message': 'Signup successful',
             'token': token,
             'user': {'id': user_id, 'name': name, 'email': email}
-        }, status=201)
+        }), 201
         
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return jsonify({'error': str(e)}), 500
 
-@csrf_exempt
-@api_view(['POST'])
-def login(request):
+@app.route('/api/auth/login', methods=['POST'])
+def login():
     try:
-        data = json.loads(request.body)
+        data = request.get_json()
         email = data.get('email', '').strip().lower()
         password = data.get('password', '')
         
         if not all([email, password]):
-            return JsonResponse({'error': 'Email and password are required'}, status=400)
+            return jsonify({'error': 'Email and password are required'}), 400
         
         user = db.users.find_one({'email': email}, {'_id': 0})
         
         if not user or user['password'] != hash_password(password):
-            return JsonResponse({'error': 'Invalid email or password'}, status=401)
+            return jsonify({'error': 'Invalid email or password'}), 401
         
         token = generate_token(user['id'], user['email'])
         
-        return JsonResponse({
+        return jsonify({
             'message': 'Login successful',
             'token': token,
             'user': {'id': user['id'], 'name': user['name'], 'email': user['email']}
         })
         
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return jsonify({'error': str(e)}), 500
 
-@csrf_exempt
-@api_view(['POST'])
-def forgot_password(request):
+@app.route('/api/auth/forgot-password', methods=['POST'])
+def forgot_password():
     try:
-        data = json.loads(request.body)
+        data = request.get_json()
         email = data.get('email', '').strip().lower()
         
         if not email:
-            return JsonResponse({'error': 'Email is required'}, status=400)
+            return jsonify({'error': 'Email is required'}), 400
         
         user = db.users.find_one({'email': email}, {'_id': 0})
         
         if not user:
-            return JsonResponse({'error': 'Email not found'}, status=404)
+            return jsonify({'error': 'Email not found'}), 404
         
         reset_token = secrets.token_urlsafe(32)
         
@@ -235,33 +156,32 @@ def forgot_password(request):
             'expires_at': (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
         })
         
-        return JsonResponse({
+        return jsonify({
             'message': 'Password reset token generated',
             'reset_token': reset_token
         })
         
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return jsonify({'error': str(e)}), 500
 
-@csrf_exempt
-@api_view(['POST'])
-def reset_password(request):
+@app.route('/api/auth/reset-password', methods=['POST'])
+def reset_password():
     try:
-        data = json.loads(request.body)
+        data = request.get_json()
         token = data.get('token', '')
         new_password = data.get('new_password', '')
         
         if not all([token, new_password]):
-            return JsonResponse({'error': 'Token and new password are required'}, status=400)
+            return jsonify({'error': 'Token and new password are required'}), 400
         
         reset_record = db.password_resets.find_one({'token': token}, {'_id': 0})
         
         if not reset_record:
-            return JsonResponse({'error': 'Invalid or expired token'}, status=400)
+            return jsonify({'error': 'Invalid or expired token'}), 400
         
         expires_at = datetime.fromisoformat(reset_record['expires_at'])
         if datetime.now(timezone.utc) > expires_at:
-            return JsonResponse({'error': 'Token has expired'}, status=400)
+            return jsonify({'error': 'Token has expired'}), 400
         
         db.users.update_one(
             {'email': reset_record['email']},
@@ -270,26 +190,42 @@ def reset_password(request):
         
         db.password_resets.delete_many({'email': reset_record['email']})
         
-        return JsonResponse({'message': 'Password reset successful'})
+        return jsonify({'message': 'Password reset successful'})
         
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return jsonify({'error': str(e)}), 500
 
-@csrf_exempt
-@api_view(['POST'])
-def predict(request):
+@app.route('/api/auth/me', methods=['GET'])
+def me():
     try:
         user = get_user_from_token(request)
         if not user:
-            return JsonResponse({'error': 'Unauthorized'}, status=401)
+            return jsonify({'error': 'Unauthorized'}), 401
         
-        if 'image' not in request.FILES:
-            return JsonResponse({'error': 'No image uploaded'}, status=400)
+        return jsonify({'user': {'id': user['id'], 'name': user['name'], 'email': user['email']}})
         
-        image_file = request.FILES['image']
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/predict', methods=['POST'])
+def predict():
+    try:
+        user = get_user_from_token(request)
+        if not user:
+            return jsonify({'error': 'Unauthorized'}), 401
         
-        file_name = f"{secrets.token_urlsafe(16)}_{image_file.name}"
-        file_path = default_storage.save(f'uploads/{file_name}', ContentFile(image_file.read()))
+        if 'image' not in request.files:
+            return jsonify({'error': 'No image uploaded'}), 400
+        
+        image_file = request.files['image']
+        
+        if image_file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+        
+        filename = secure_filename(image_file.filename)
+        file_name = f"{secrets.token_urlsafe(16)}_{filename}"
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], file_name)
+        image_file.save(file_path)
         
         prediction, confidence = predict_tomato_quality(file_path)
         
@@ -297,7 +233,7 @@ def predict(request):
         prediction_record = {
             'id': prediction_id,
             'user_id': user['id'],
-            'image_path': file_path,
+            'image_path': f'uploads/{file_name}',
             'prediction': prediction,
             'confidence': confidence,
             'created_at': datetime.now(timezone.utc).isoformat()
@@ -305,58 +241,33 @@ def predict(request):
         
         db.predictions.insert_one(prediction_record)
         
-        return JsonResponse({
+        return jsonify({
             'id': prediction_id,
             'prediction': prediction,
             'confidence': confidence,
-            'image_url': f"/media/{file_path}"
+            'image_url': f"/media/uploads/{file_name}"
         })
         
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return jsonify({'error': str(e)}), 500
 
-@csrf_exempt
-@api_view(['GET'])
-def get_predictions(request):
+@app.route('/api/predictions', methods=['GET'])
+def get_predictions():
     try:
         user = get_user_from_token(request)
         if not user:
-            return JsonResponse({'error': 'Unauthorized'}, status=401)
+            return jsonify({'error': 'Unauthorized'}), 401
         
         predictions = list(db.predictions.find({'user_id': user['id']}, {'_id': 0}).sort('created_at', -1).limit(50))
         
-        return JsonResponse({'predictions': predictions})
+        return jsonify({'predictions': predictions})
         
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return jsonify({'error': str(e)}), 500
 
-@csrf_exempt
-@api_view(['GET'])
-def me(request):
-    try:
-        user = get_user_from_token(request)
-        if not user:
-            return JsonResponse({'error': 'Unauthorized'}, status=401)
-        
-        return JsonResponse({'user': {'id': user['id'], 'name': user['name'], 'email': user['email']}})
-        
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
-
-# URL Configuration
-urlpatterns = [
-    path('api/auth/signup', signup),
-    path('api/auth/login', login),
-    path('api/auth/forgot-password', forgot_password),
-    path('api/auth/reset-password', reset_password),
-    path('api/auth/me', me),
-    path('api/predict', predict),
-    path('api/predictions', get_predictions),
-]
-
-application = get_wsgi_application()
+@app.route('/media/uploads/<path:filename>')
+def serve_media(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 if __name__ == '__main__':
-    from django.core.management import execute_from_command_line
-    sys.argv = ['manage.py', 'runserver', '0.0.0.0:8001']
-    execute_from_command_line(sys.argv)
+    app.run(host='0.0.0.0', port=8001, debug=True)
