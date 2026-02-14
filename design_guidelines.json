@@ -1,0 +1,139 @@
+{
+  "brand_identity": {
+    "name": "Food Life",
+    "description": "AI-Powered Tomato Quality Classification",
+    "emotional_archetype": "Organic & Earthy (Scientific Precision)",
+    "tone": "Trustworthy, Scientific, Fresh, Sustainable"
+  },
+  "typography": {
+    "headings": {
+      "family": "Playfair Display, serif",
+      "usage": "Use for all H1-H3. Weights: 600/700. Tracking: tight.",
+      "install_command": "yarn add @fontsource/playfair-display @fontsource/dm-sans"
+    },
+    "body": {
+      "family": "DM Sans, sans-serif",
+      "usage": "Use for body text, UI elements, buttons. Weights: 400/500.",
+      "install_command": "yarn add @fontsource/dm-sans"
+    }
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "name": "Tomato Red",
+        "hex": "#E63946",
+        "tailwind": "bg-[#E63946] text-white hover:bg-[#D62839]"
+      },
+      "secondary": {
+        "name": "Sage Green",
+        "hex": "#4A7C59",
+        "tailwind": "bg-[#4A7C59] text-white"
+      },
+      "accent": {
+        "name": "Sun Yellow",
+        "hex": "#E9C46A",
+        "tailwind": "bg-[#E9C46A] text-black"
+      },
+      "background": {
+        "light": "#FAFAF5",
+        "dark": "#1A1A1A",
+        "paper": "#F4F1DE"
+      },
+      "text": {
+        "primary": "#1D1D1D",
+        "secondary": "#5C5C5C",
+        "muted": "#8C8C8C"
+      },
+      "status": {
+        "ripe": "#E63946",
+        "unripe": "#4A7C59",
+        "damaged": "#9E2A2B"
+      }
+    },
+    "gradients": {
+      "hero": "bg-gradient-to-br from-[#FAFAF5] via-[#F4F1DE] to-[#E63946]/10",
+      "card": "bg-white/80 backdrop-blur-md border border-white/20"
+    }
+  },
+  "layout_strategy": {
+    "container": "max-w-7xl mx-auto px-6 sm:px-8 lg:px-12",
+    "spacing": {
+      "section_gap": "gap-24",
+      "component_gap": "gap-8",
+      "internal_padding": "p-8 md:p-12"
+    },
+    "grid_system": {
+      "bento_dashboard": "grid grid-cols-1 md:grid-cols-12 gap-6",
+      "marketing_hero": "grid grid-cols-1 lg:grid-cols-2 gap-12 items-center min-h-[80vh]"
+    }
+  },
+  "visual_enhancers": {
+    "radius": "rounded-2xl",
+    "shadows": {
+      "card": "shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
+      "floating": "shadow-[0_8px_30px_rgb(0,0,0,0.12)]"
+    },
+    "textures": {
+      "noise": "bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"
+    },
+    "glassmorphism": "bg-white/70 backdrop-blur-xl border border-white/40"
+  },
+  "component_guidelines": {
+    "buttons": {
+      "primary": "rounded-full px-8 py-6 text-base font-medium transition-transform hover:-translate-y-1 active:translate-y-0",
+      "secondary": "rounded-full px-8 py-6 bg-transparent border-2 border-[#1D1D1D] text-[#1D1D1D] hover:bg-[#1D1D1D] hover:text-white transition-colors"
+    },
+    "cards": {
+      "style": "bg-white rounded-2xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow duration-300",
+      "padding": "p-8"
+    },
+    "inputs": {
+      "style": "h-14 rounded-xl border-stone-200 bg-stone-50 focus:ring-2 focus:ring-[#4A7C59]/20 focus:border-[#4A7C59] transition-all",
+      "label": "text-sm font-medium text-stone-600 uppercase tracking-wider mb-2 block"
+    }
+  },
+  "page_specifics": {
+    "landing": {
+      "hero_layout": "Split screen. Left: Typography + CTA. Right: Floating 3D/Parallax Tomato Image.",
+      "features": "Bento grid layout showing: 'Instant Analysis', '99% Accuracy', 'Farmer Friendly'.",
+      "cta_section": "Full width 'Tomato Red' background with white text. Large serif heading."
+    },
+    "auth": {
+      "layout": "Split screen. Left: Brand Image (Farm/Tomato). Right: Clean Form.",
+      "card_style": "Minimalist form on right, centered vertically."
+    },
+    "dashboard_prediction": {
+      "layout": "Two-column grid. Left: Image Upload Zone. Right: Analysis Results.",
+      "upload_zone": "Dotted border container, creamy background, 'Drag & Drop' interaction.",
+      "result_card": "Card should animate in. Show 'Confidence Score' as a circular progress bar. Status badge (Ripe/Unripe) should pulse."
+    }
+  },
+  "assets": {
+    "images": {
+      "hero_bg": "https://images.unsplash.com/photo-1769141841757-6b45963de0b5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAxODF8MHwxfHNlYXJjaHwyfHxyaXBlJTIwcmVkJTIwdG9tYXRvJTIwY2xvc2UlMjB1cHxlbnwwfHx8fDE3NzEwNzU2OTF8MA&ixlib=rb-4.1.0&q=85",
+      "auth_bg": "https://images.unsplash.com/photo-1661854201842-36889e5c4220?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAxODF8MHwxfHNlYXJjaHw0fHxyaXBlJTIwcmVkJTIwdG9tYXRvJTIwY2xvc2UlMjB1cHxlbnwwfHx8fDE3NzEwNzU2OTF8MA&ixlib=rb-4.1.0&q=85",
+      "placeholder_tomato": "https://images.unsplash.com/photo-1675936170075-6400df110e56?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAxODF8MHwxfHNlYXJjaHwzfHxyaXBlJTIwcmVkJTIwdG9tYXRvJTIwY2xvc2UlMjB1cHxlbnwwfHx8fDE3NzEwNzU2OTF8MA&ixlib=rb-4.1.0&q=85",
+      "farmer_human": "https://images.unsplash.com/photo-1670012015063-14a6f2102a50?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNTl8MHwxfHNlYXJjaHwxfHxmYXJtZXIlMjBob2xkaW5nJTIwdmVnZXRhYmxlcyUyMHN1bmxpZ2h0fGVufDB8fHx8MTc3MTA3NTY5MXww&ixlib=rb-4.1.0&q=85"
+    },
+    "icons": {
+      "library": "lucide-react",
+      "preferred": ["Leaf", "ScanLine", "Sprout", "Activity", "CheckCircle2", "AlertCircle"]
+    }
+  },
+  "tech_stack_rules": {
+    "framework": "React (Create React App)",
+    "language": "JavaScript (.js/.jsx)",
+    "styling": "Tailwind CSS + Shadcn UI",
+    "animation": "Framer Motion (yarn add framer-motion)",
+    "toast": "Sonner (yarn add sonner)"
+  },
+  "universal_guidelines": [
+    "NEVER use generic 'centered container' layouts for the Landing Page. Use split screens or asymmetric grids.",
+    "ALWAYS tint your greys with a bit of warm yellow/orange (e.g., #FAF9F6) instead of sterile cool greys.",
+    "Buttons must have interaction states (hover scale, color shift).",
+    "Use 'Playfair Display' for all Headings to give the 'Premium Organic' feel.",
+    "Input fields should be large (h-14) and tactile.",
+    "The 'Upload' area must look inviting, not just a system default file input.",
+    "Dark mode should be 'Deep Earth' (Dark Brown/Grey) not 'Cyber Black'."
+  ]
+}
