@@ -48,6 +48,7 @@ google-pasta==0.2.0
 googleapis-common-protos==1.72.0
 grpcio==1.76.0
 grpcio-status==1.71.2
+gunicorn==25.1.0
 h11==0.16.0
 h5py==3.15.1
 hf-xet==1.2.0
