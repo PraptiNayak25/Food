@@ -1,34 +1,88 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+.App {
+  min-height: 100vh;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.gradient-bg {
+  background: linear-gradient(135deg, #FAFAF5 0%, #F4F1DE 50%, rgba(230, 57, 70, 0.1) 100%);
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.glass-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
-.App-link {
-    color: #61dafb;
+.btn-primary {
+  background: #E63946;
+  color: white;
+  transition: all 0.3s ease;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.btn-primary:hover {
+  background: #D62839;
+  transform: translateY(-2px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.upload-zone {
+  border: 2px dashed #4A7C59;
+  background: #FAFAF5;
+  transition: all 0.3s ease;
+}
+
+.upload-zone:hover {
+  border-color: #E63946;
+  background: #F4F1DE;
+}
+
+.upload-zone.dragover {
+  border-color: #E63946;
+  background: rgba(230, 57, 70, 0.05);
+  transform: scale(1.02);
+}
+
+.result-card {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.badge-ripe {
+  background: #E63946;
+  color: white;
+  animation: pulse 2s infinite;
+}
+
+.badge-unripe {
+  background: #4A7C59;
+  color: white;
+  animation: pulse 2s infinite;
+}
+
+.badge-damaged {
+  background: #9E2A2B;
+  color: white;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
 }
